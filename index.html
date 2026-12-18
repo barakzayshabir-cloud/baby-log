@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Baby Log">
+<meta name="theme-color" content="#fff7f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1a1a" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Baby Log</title>
+<style>
+:root{
+  --bg:#fff7f3; --card:#ffffff; --text:#2b2321; --muted:#8a7c78; --line:#f0e2dc;
+  --accent:#e8785f; --accent-soft:#fde6df;
+  --milk:#e8785f; --milk-soft:#fde6df;
+  --breast:#c06aa8; --breast-soft:#f6e3f0;
+  --pump:#7a7fd1; --pump-soft:#e6e7fa;
+  --diaper:#3e9f8c; --diaper-soft:#dcf2ed;
+  --danger:#d64545;
+  --r:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1c1a1a; --card:#2a2626; --text:#f5eeec; --muted:#a99e9b; --line:#3a3434;
+    --accent-soft:#4a2e28; --milk-soft:#4a2e28; --breast-soft:#43293b; --pump-soft:#2f3150; --diaper-soft:#1f3d37;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1{font-size:28px;margin:0;letter-spacing:-.3px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:22px 4px 8px;font-weight:600}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px}
+.header{display:flex;justify-content:space-between;align-items:flex-end;padding:8px 4px 4px}
+.sub{color:var(--muted);font-size:14px}
+.card{background:var(--card);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.since .label{font-size:13px;color:var(--muted)}
+.since .big{font-size:24px;font-weight:700;margin-top:2px;letter-spacing:-.3px}
+.since .detail{font-size:13px;color:var(--muted);margin-top:2px}
+.due{margin-top:10px;display:flex;align-items:center;gap:10px}
+.due.late .big{color:var(--danger)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.act{border-radius:var(--r);padding:18px 14px;text-align:left;display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:17px;min-height:96px}
+.act .ic{font-size:30px;line-height:1}
+.act small{font-weight:400;font-size:12px;opacity:.75}
+.act.milk{background:var(--milk-soft);color:var(--milk)}
+.act.breast{background:var(--breast-soft);color:var(--breast)}
+.act.pump{background:var(--pump-soft);color:var(--pump)}
+.act.diaper{background:var(--diaper-soft);color:var(--diaper)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;letter-spacing:-.3px}
+.stat span{font-size:12px;color:var(--muted)}
+.list{background:var(--card);border-radius:var(--r);overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.row:last-child{border-bottom:0}
+.dot{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex:none}
+.dot.feed{background:var(--milk-soft)} .dot.breast{background:var(--breast-soft)} .dot.pump{background:var(--pump-soft)} .dot.diaper{background:var(--diaper-soft)}
+.row .main{flex:1;min-width:0}
+.row .t1{font-weight:600}
+.row .t2{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .time{font-size:14px;color:var(--muted);text-align:right;flex:none}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 4px;border-radius:9px;font-size:14px;font-weight:500}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);gap:2px;padding:4px 0}
+.tabbar button .ti{font-size:22px;filter:grayscale(1);opacity:.6}
+.tabbar button.on{color:var(--accent);font-weight:600}
+.tabbar button.on .ti{filter:none;opacity:1}
+.page{display:none}.page.on{display:block}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .25s ease;z-index:11;padding:8px 16px calc(20px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;-webkit-overflow-scrolling:touch}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sheethead h3{margin:0;font-size:20px}
+.link{color:var(--accent);font-weight:600;padding:6px}
+.field{margin:14px 0}
+.field>label,.flabel{display:block;font-size:13px;color:var(--muted);margin:0 4px 6px;font-weight:500}
+.input,select.input,textarea.input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;-webkit-appearance:none;appearance:none}
+textarea.input{min-height:70px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.stepper{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.stepper button{width:48px;height:48px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:26px;font-weight:600}
+.stepper .val{flex:1;text-align:center;font-size:30px;font-weight:700;letter-spacing:-.5px}
+.stepper .val small{font-size:16px;color:var(--muted);font-weight:500;margin-left:3px}
+.stepper input{width:100%;text-align:center;border:0;background:none;font-size:30px;font-weight:700;padding:0}
+.btn{display:block;width:100%;padding:15px;border-radius:14px;background:var(--accent);color:#fff;font-weight:600;font-size:17px;margin-top:16px}
+.btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.toggle{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px}
+.switch{position:relative;width:51px;height:31px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:var(--line);border-radius:31px;transition:.2s}
+.switch span:before{content:"";position:absolute;width:27px;height:27px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked+span{background:var(--diaper)}
+.switch input:checked+span:before{transform:translateX(20px)}
+/* breast timers */
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:16px 8px;text-align:center}
+.side.run{border-color:var(--breast);background:var(--breast-soft)}
+.side .nm{font-weight:600;color:var(--breast)}
+.side .tm{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0}
+.side .hint{font-size:12px;color:var(--muted)}
+.banner{background:var(--breast-soft);color:var(--breast);border-radius:var(--r);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:10px;width:100%}
+.colors{display:flex;flex-wrap:wrap;gap:10px}
+.color{width:44px;height:44px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px var(--line)}
+.color.on{border-color:var(--text)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:8px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bar i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--milk);min-height:2px}
+.bar .bv{font-size:11px;color:var(--muted)}
+.bar .bl{font-size:11px;color:var(--muted)}
+.bars.diaper .bar i{background:var(--diaper)}
+.stack{display:flex;flex-direction:column-reverse;width:100%;gap:2px}
+.bars.diaper .stack i.wet{background:#7cc6b6}.bars.diaper .stack i.dirty{background:#b5895a}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td,table.t th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+table.t th{color:var(--muted);font-weight:500;font-size:12px}
+table.t td:first-child,table.t th:first-child{text-align:left}
+.note{font-size:13px;color:var(--muted);margin:8px 4px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:.25s;z-index:20;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.daylabel{display:flex;justify-content:space-between}
+.install{background:var(--accent-soft);border-radius:var(--r);padding:14px 16px;font-size:14px;margin-bottom:12px}
+.install b{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section class="page on" id="p-home"><div class="wrap">
+  <div class="header">
+    <div><h1 id="babyName">Baby</h1><div class="sub" id="babyAge"></div></div>
+    <div class="sub" id="todayLabel"></div>
+  </div>
+  <div id="installTip" class="install" style="display:none">
+    📲 <b>Install this app:</b> tap the Share button (the square with an up-arrow) at the bottom of Safari, then <b>“Add to Home Screen”</b>.
+  </div>
+  <button id="timerBanner" class="banner" style="display:none" onclick="openBreast()"><span>🤱 Breastfeeding in progress</span><span id="bannerTime">0:00</span></button>
+
+  <div class="grid2" style="margin-top:10px">
+    <div class="card since"><div class="label">🍼 Last feed</div><div class="big" id="lastFeed">—</div><div class="detail" id="lastFeedD"></div></div>
+    <div class="card since"><div class="label">🧷 Last diaper</div><div class="big" id="lastDiaper">—</div><div class="detail" id="lastDiaperD"></div></div>
+  </div>
+  <div class="card since due" id="dueCard"><div style="flex:1"><div class="label">⏰ Next feed due</div><div class="big" id="nextDue">—</div></div><div class="detail" id="nextDueD"></div></div>
+
+  <h2>Log</h2>
+  <div class="actions">
+    <button class="act milk" onclick="openBottle()"><span class="ic">🍼</span>Bottle<small>Breast milk or formula</small></button>
+    <button class="act breast" onclick="openBreast()"><span class="ic">🤱</span>Breastfeed<small>Left / right timer</small></button>
+    <button class="act diaper" onclick="openDiaper()"><span class="ic">🧷</span>Diaper<small>Wet, dirty, both</small></button>
+    <button class="act pump" onclick="openPump()"><span class="ic">🫙</span>Pump<small>Expressed milk</small></button>
+  </div>
+
+  <h2>Today</h2>
+  <div class="stats">
+    <div class="stat"><b id="sFeeds">0</b><span>feeds</span></div>
+    <div class="stat"><b id="sMl">0</b><span id="sMlU">ml bottle</span></div>
+    <div class="stat"><b id="sBreast">0</b><span>min nursing</span></div>
+    <div class="stat"><b id="sWet">0</b><span>wet</span></div>
+    <div class="stat"><b id="sDirty">0</b><span>dirty</span></div>
+    <div class="stat"><b id="sPump">0</b><span id="sPumpU">ml pumped</span></div>
+  </div>
+
+  <h2>Recent</h2>
+  <div class="list" id="recent"></div>
+</div></section>
+
+<!-- HISTORY -->
+<section class="page" id="p-history"><div class="wrap">
+  <div class="header"><h1>History</h1></div>
+  <div class="seg" id="histFilter" style="margin:12px 0">
+    <button class="on" data-f="all">All</button><button data-f="feed">Feeds</button><button data-f="diaper">Diapers</button><button data-f="pump">Pump</button>
+  </div>
+  <div id="historyList"></div>
+</div></section>
+
+<!-- STATS -->
+<section class="page" id="p-stats"><div class="wrap">
+  <div class="header"><h1>Trends</h1><div class="sub">Last 7 days</div></div>
+  <h2 id="barMilkTitle">Bottle milk per day</h2>
+  <div class="card"><div class="bars" id="barsMilk"></div></div>
+  <h2>Diapers per day <span style="text-transform:none;font-weight:400">— <span style="color:#7cc6b6">■</span> wet <span style="color:#b5895a">■</span> dirty</span></h2>
+  <div class="card"><div class="bars diaper" id="barsDiaper"></div></div>
+  <h2>Daily summary</h2>
+  <div class="card" style="padding:6px 10px"><table class="t" id="sumTable"></table></div>
+  <h2>Averages (7 days)</h2>
+  <div class="stats" id="avgStats"></div>
+  <p class="note">Rough guide for newborns: 8–12 feeds and 6+ wet diapers per day after the first week. Always follow your pediatrician's advice.</p>
+</div></section>
+
+<!-- SETTINGS -->
+<section class="page" id="p-settings"><div class="wrap">
+  <div class="header"><h1>Settings</h1></div>
+  <h2>Baby</h2>
+  <div class="field"><label>Name</label><input class="input" id="setName" placeholder="Baby's name"></div>
+  <div class="field"><label>Date of birth</label><input class="input" type="date" id="setDob"></div>
+  <h2>Me</h2>
+  <div class="field"><label>Your name (shown on entries you log)</label><input class="input" id="setMe" placeholder="e.g. Dad or Mom"></div>
+  <h2>Preferences</h2>
+  <div class="field"><label>Units</label><div class="seg" id="setUnit"><button data-u="ml">ml</button><button data-u="oz">oz</button></div></div>
+  <div class="field"><label>Feed every (for “next feed due”)</label>
+    <select class="input" id="setInterval">
+      <option value="0">Off</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="150">2 h 30</option><option value="180">3 h</option><option value="210">3 h 30</option><option value="240">4 h</option><option value="300">5 h</option>
+    </select></div>
+  <div class="field"><label>Quick bottle amounts (comma separated, in your unit)</label><input class="input" id="setQuick" placeholder="60, 90, 120, 150"></div>
+
+  <h2>Share with partner</h2>
+  <div class="card">
+    <div style="font-size:14px;line-height:1.5">Both phones keep their own log. To combine them, tap <b>Send my log</b> and AirDrop or message the file to your partner. On their phone, tap <b>Import partner's log</b> and pick the file. Entries are merged: nothing is duplicated, and edits and deletions carry over.</div>
+    <button class="btn" onclick="shareData()">📤 Send my log</button>
+    <button class="btn secondary" onclick="$('#importFile').click()">📥 Import partner's log</button>
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    <div class="note" id="syncInfo"></div>
+  </div>
+
+  <h2>Data</h2>
+  <button class="btn secondary" onclick="exportCSV()">📄 Export spreadsheet (CSV) for the doctor</button>
+  <button class="btn danger" onclick="wipe()">Delete all data on this phone</button>
+  <p class="note">Your data stays on this phone (and on any phone you share it with). Nothing is sent to a server. Send your log to your partner now and then, so there is always a backup.</p>
+</div></section>
+
+<nav class="tabbar">
+  <button class="on" data-p="home"><span class="ti">🏠</span>Home</button>
+  <button data-p="history"><span class="ti">📋</span>History</button>
+  <button data-p="stats"><span class="ti">📊</span>Trends</button>
+  <button data-p="settings"><span class="ti">⚙️</span>Settings</button>
+</nav>
+
+<div class="scrim" id="scrim" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const ML_PER_OZ = 29.5735;
+const KEY = 'babylog.v1';
+
+// ---------- storage ----------
+let db = load();
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && d.entries) return d; }catch(e){}
+  return { deviceId: uid(), entries: [], settings: { name:'', dob:'', me:'', unit:'ml', interval:180, quick:'' }, timer:null, lastSync:null };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+const S = () => db.settings;
+const live = () => db.entries.filter(e => !e.deleted).sort((a,b) => b.time - a.time);
+
+function upsert(entry){
+  entry.updated = Date.now();
+  if(!entry.by) entry.by = S().me || '';
+  const i = db.entries.findIndex(e => e.id === entry.id);
+  if(i >= 0) db.entries[i] = entry; else db.entries.push(entry);
+  save(); render();
+}
+function remove(id){
+  const e = db.entries.find(e => e.id === id);
+  if(e){ e.deleted = true; e.updated = Date.now(); save(); render(); }
+}
+
+// ---------- units / formatting ----------
+const unit = () => S().unit || 'ml';
+const toUnit = ml => unit()==='oz' ? Math.round(ml / ML_PER_OZ * 10) / 10 : Math.round(ml);
+const fromUnit = v => unit()==='oz' ? v * ML_PER_OZ : v;
+const fmtAmt = ml => `${toUnit(ml)} ${unit()}`;
+const pad = n => String(n).padStart(2,'0');
+const fmtTime = t => new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const startOfDay = t => { const d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
+function fmtDay(t){
+  const today = startOfDay(Date.now()), d = startOfDay(t);
+  if(d === today) return 'Today';
+  if(d === today - 864e5) return 'Yesterday';
+  return new Date(t).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+}
+function ago(t){
+  const m = Math.floor((Date.now() - t) / 60000);
+  if(m < 1) return 'just now';
+  if(m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60), r = m % 60;
+  if(h < 24) return `${h}h ${r}m ago`;
+  return `${Math.floor(h/24)}d ${h%24}h ago`;
+}
+const fmtDur = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s/60); return `${m}:${pad(s%60)}`; };
+const mins = s => Math.round(s / 60);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toLocalInput(t){ const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+const fromLocalInput = v => new Date(v).getTime();
+function babyAge(){
+  if(!S().dob) return '';
+  const b = new Date(S().dob + 'T00:00'), days = Math.floor((Date.now() - b) / 864e5);
+  if(days < 0) return '';
+  if(days < 14) return `${days} day${days===1?'':'s'} old`;
+  if(days < 92) return `${Math.floor(days/7)} weeks ${days%7 ? (days%7)+' d ' : ''}old`;
+  const n = new Date(); let mo = (n.getFullYear()-b.getFullYear())*12 + n.getMonth()-b.getMonth(); if(n.getDate() < b.getDate()) mo--;
+  return mo < 24 ? `${mo} months old` : `${Math.floor(mo/12)} years old`;
+}
+
+// ---------- describe entries ----------
+const isFeed = e => e.type === 'bottle' || e.type === 'breast';
+function describe(e){
+  const by = e.by ? ` · ${esc(e.by)}` : '';
+  const note = e.note ? ` · ${esc(e.note)}` : '';
+  if(e.type === 'bottle'){
+    const kind = {breastmilk:'Breast milk', formula:'Formula', mixed:'Mixed'}[e.milk] || 'Bottle';
+    const extra = [e.left != null && e.left < e.amount ? `left ${fmtAmt(e.left)}` : '', e.spit ? 'spit up' : ''].filter(Boolean).join(', ');
+    return {ic:'🍼', cls:'feed', t1:`${fmtAmt(e.amount)} ${kind.toLowerCase()}`, t2:(extra||'Bottle') + by + note};
+  }
+  if(e.type === 'breast'){
+    const parts = [];
+    if(e.l) parts.push(`L ${mins(e.l)}m`);
+    if(e.r) parts.push(`R ${mins(e.r)}m`);
+    return {ic:'🤱', cls:'breast', t1:`Nursed ${mins((e.l||0)+(e.r||0))} min`, t2:(parts.join(' · ') || '—') + (e.last ? ` · ended ${e.last==='l'?'left':'right'}` : '') + by + note};
+  }
+  if(e.type === 'pump'){
+    return {ic:'🫙', cls:'pump', t1:`Pumped ${fmtAmt((e.pl||0)+(e.pr||0))}`, t2:`L ${fmtAmt(e.pl||0)} · R ${fmtAmt(e.pr||0)}` + (e.dur ? ` · ${e.dur} min` : '') + by + note};
+  }
+  if(e.type === 'diaper'){
+    const k = {wet:'Wet', dirty:'Dirty', both:'Wet + dirty', dry:'Dry'}[e.kind];
+    const extra = [];
+    if(e.kind==='dirty'||e.kind==='both'){ if(e.color) extra.push(e.color); if(e.consistency) extra.push(e.consistency); if(e.size) extra.push(e.size); }
+    if(e.rash) extra.push('rash'); if(e.leak) extra.push('blowout/leak'); if(e.cream) extra.push('cream');
+    return {ic: e.kind==='wet'?'💧': e.kind==='dry'?'✨':'💩', cls:'diaper', t1:`${k} diaper`, t2:(extra.join(', ') || 'Diaper change') + by + note};
+  }
+  return {ic:'•', cls:'', t1:e.type, t2:''};
+}
+function rowHTML(e, showTime=true){
+  const d = describe(e);
+  return `<button class="row" onclick="editEntry('${e.id}')"><div class="dot ${d.cls}">${d.ic}</div><div class="main"><div class="t1">${d.t1}</div><div class="t2">${d.t2}</div></div>${showTime?`<div class="time">${fmtTime(e.time)}</div>`:''}</button>`;
+}
+
+// ---------- render ----------
+function render(){
+  const all = live();
+  $('#babyName').textContent = S().name || 'Baby';
+  $('#babyAge').textContent = babyAge();
+  $('#todayLabel').textContent = new Date().toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
+
+  const lf = all.find(isFeed), ld = all.find(e => e.type==='diaper');
+  $('#lastFeed').textContent = lf ? ago(lf.time) : '—';
+  $('#lastFeedD').innerHTML = lf ? `${fmtTime(lf.time)} · ${describe(lf).t1}` : 'Nothing logged yet';
+  $('#lastDiaper').textContent = ld ? ago(ld.time) : '—';
+  $('#lastDiaperD').innerHTML = ld ? `${fmtTime(ld.time)} · ${describe(ld).t1}` : 'Nothing logged yet';
+
+  const iv = +S().interval;
+  const dc = $('#dueCard');
+  if(iv && lf){
+    dc.style.display = '';
+    const due = lf.time + iv*60000, diff = Math.round((due - Date.now())/60000);
+    dc.classList.toggle('late', diff < 0);
+    $('#nextDue').textContent = diff >= 0 ? `in ${diff>=60?Math.floor(diff/60)+'h ':''}${diff%60}m` : `${Math.floor(-diff/60) ? Math.floor(-diff/60)+'h ' : ''}${-diff%60}m overdue`;
+    $('#nextDueD').textContent = `around ${fmtTime(due)}`;
+  } else dc.style.display = 'none';
+
+  // today stats
+  const t0 = startOfDay(Date.now());
+  const today = all.filter(e => e.time >= t0);
+  $('#sFeeds').textContent = today.filter(isFeed).length;
+  const mlToday = today.filter(e=>e.type==='bottle').reduce((s,e)=>s+consumed(e),0);
+  $('#sMl').textContent = toUnit(mlToday); $('#sMlU').textContent = `${unit()} bottle`;
+  $('#sBreast').textContent = mins(today.filter(e=>e.type==='breast').reduce((s,e)=>s+(e.l||0)+(e.r||0),0));
+  $('#sWet').textContent = today.filter(e=>e.type==='diaper' && (e.kind==='wet'||e.kind==='both')).length;
+  $('#sDirty').textContent = today.filter(e=>e.type==='diaper' && (e.kind==='dirty'||e.kind==='both')).length;
+  $('#sPump').textContent = toUnit(today.filter(e=>e.type==='pump').reduce((s,e)=>s+(e.pl||0)+(e.pr||0),0)); $('#sPumpU').textContent = `${unit()} pumped`;
+
+  const rec = all.slice(0,6);
+  $('#recent').innerHTML = rec.length ? rec.map(e => rowHTML(e)).join('') : `<div class="empty">Tap a button above to log the first feed or diaper 👶</div>`;
+
+  renderHistory(); renderStats(); renderTimerBanner();
+}
+const consumed = e => (e.left != null && e.left < e.amount) ? e.amount - e.left : e.amount;
+
+let histFilter = 'all';
+function renderHistory(){
+  let items = live();
+  if(histFilter === 'feed') items = items.filter(isFeed);
+  else if(histFilter !== 'all') items = items.filter(e => e.type === histFilter);
+  if(!items.length){ $('#historyList').innerHTML = `<div class="list"><div class="empty">No entries yet</div></div>`; return; }
+  const groups = {};
+  items.slice(0, 600).forEach(e => (groups[dayKey(e.time)] ||= []).push(e));
+  $('#historyList').innerHTML = Object.values(groups).map(g => {
+    const feeds = g.filter(isFeed).length, dia = g.filter(e=>e.type==='diaper').length;
+    return `<h2 class="daylabel"><span>${fmtDay(g[0].time)}</span><span style="text-transform:none">${feeds} feeds · ${dia} diapers</span></h2><div class="list">${g.map(e=>rowHTML(e)).join('')}</div>`;
+  }).join('');
+}
+
+function last7(){
+  const days = [];
+  for(let i=6;i>=0;i--){
+    const s = startOfDay(Date.now()) - i*864e5;
+    // handle DST by recomputing start of day
+    const start = startOfDay(s + 3600e3*3), end = startOfDay(start + 864e5 + 3600e3*3);
+    const es = live().filter(e => e.time >= start && e.time < end);
+    days.push({
+      start, label: new Date(start).toLocaleDateString([], {weekday:'short'}).slice(0,2),
+      ml: es.filter(e=>e.type==='bottle').reduce((s,e)=>s+consumed(e),0),
+      feeds: es.filter(isFeed).length,
+      breast: mins(es.filter(e=>e.type==='breast').reduce((s,e)=>s+(e.l||0)+(e.r||0),0)),
+      wet: es.filter(e=>e.type==='diaper'&&(e.kind==='wet'||e.kind==='both')).length,
+      dirty: es.filter(e=>e.type==='diaper'&&(e.kind==='dirty'||e.kind==='both')).length,
+      pump: es.filter(e=>e.type==='pump').reduce((s,e)=>s+(e.pl||0)+(e.pr||0),0),
+    });
+  }
+  return days;
+}
+function renderStats(){
+  const d = last7();
+  $('#barMilkTitle').textContent = `Bottle milk per day (${unit()})`;
+  const maxMl = Math.max(1, ...d.map(x=>x.ml));
+  $('#barsMilk').innerHTML = d.map(x => `<div class="bar"><span class="bv">${x.ml?toUnit(x.ml):''}</span><i style="height:${x.ml/maxMl*80}%"></i><span class="bl">${x.label}</span></div>`).join('');
+  const maxD = Math.max(1, ...d.map(x=>x.wet+x.dirty));
+  $('#barsDiaper').innerHTML = d.map(x => `<div class="bar"><span class="bv">${x.wet+x.dirty||''}</span><div class="stack" style="height:${(x.wet+x.dirty)/maxD*80}%"><i class="wet" style="flex:${x.wet}"></i><i class="dirty" style="flex:${x.dirty}"></i></div><span class="bl">${x.label}</span></div>`).join('');
+  $('#sumTable').innerHTML = `<tr><th>Day</th><th>Feeds</th><th>Bottle</th><th>Nurse</th><th>Wet</th><th>Dirty</th></tr>` +
+    d.slice().reverse().map(x => `<tr><td>${fmtDay(x.start).replace(/,.*$/,'')}</td><td>${x.feeds}</td><td>${toUnit(x.ml)}</td><td>${x.breast}m</td><td>${x.wet}</td><td>${x.dirty}</td></tr>`).join('');
+  const avg = k => Math.round(d.reduce((s,x)=>s+x[k],0) / 7 * 10) / 10;
+  // average gap between feeds over 7 days
+  const feeds = live().filter(isFeed).filter(e => e.time >= d[0].start).sort((a,b)=>a.time-b.time);
+  let gap = '—';
+  if(feeds.length > 1){
+    const gaps = []; for(let i=1;i<feeds.length;i++){ const g=(feeds[i].time-feeds[i-1].time)/60000; if(g<12*60) gaps.push(g); }
+    if(gaps.length){ const m = Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length); gap = `${Math.floor(m/60)}h ${m%60}m`; }
+  }
+  $('#avgStats').innerHTML = `
+    <div class="stat"><b>${avg('feeds')}</b><span>feeds / day</span></div>
+    <div class="stat"><b>${toUnit(avg('ml'))}</b><span>${unit()} / day</span></div>
+    <div class="stat"><b>${gap}</b><span>between feeds</span></div>
+    <div class="stat"><b>${avg('wet')}</b><span>wet / day</span></div>
+    <div class="stat"><b>${avg('dirty')}</b><span>dirty / day</span></div>
+    <div class="stat"><b>${avg('breast')}</b><span>min nursing</span></div>`;
+}
+
+// ---------- sheet helpers ----------
+function openSheet(html){
+  $('#sheet').innerHTML = `<div class="grab"></div>` + html;
+  $('#sheet').scrollTop = 0;
+  $('#scrim').classList.add('on'); $('#sheet').classList.add('on');
+}
+function closeSheet(){ $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on'); clearInterval(sheetTick); }
+function chips(name, options, value){
+  return `<div class="chips" data-name="${name}">${options.map(([v,l]) => `<button type="button" class="chip ${v===value?'on':''}" data-v="${v}">${l}</button>`).join('')}</div>`;
+}
+function wireChips(onChange){
+  $$('#sheet .chips').forEach(c => c.addEventListener('click', ev => {
+    const b = ev.target.closest('.chip'); if(!b) return;
+    const was = b.classList.contains('on');
+    c.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+    if(!(was && c.dataset.optional)) b.classList.add('on');
+    onChange && onChange(c.dataset.name, chipVal(c.dataset.name));
+  }));
+}
+const chipVal = name => { const b = $(`#sheet .chips[data-name="${name}"] .chip.on`); return b ? b.dataset.v : ''; };
+const toggle = (id, label, on) => `<label class="toggle"><span>${label}</span><span class="switch"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></span></label>`;
+const timeField = t => `<div class="field"><label>Time</label><input class="input" type="datetime-local" id="fTime" value="${toLocalInput(t)}"></div>`;
+const noteField = n => `<div class="field"><label>Notes</label><textarea class="input" id="fNote" placeholder="Optional">${esc(n||'')}</textarea></div>`;
+const footer = (e) => `<button class="btn" id="fSave">Save</button>${e ? `<button class="btn danger" onclick="if(confirm('Delete this entry?')){remove('${e.id}');closeSheet();toast('Deleted')}">Delete entry</button>` : ''}`;
+const head = (title) => `<div class="sheethead"><button class="link" onclick="closeSheet()">Cancel</button><h3>${title}</h3><span style="width:60px"></span></div>`;
+
+function editEntry(id){
+  const e = db.entries.find(x => x.id === id); if(!e) return;
+  ({bottle:openBottle, breast:openBreast, pump:openPump, diaper:openDiaper})[e.type](e);
+}
+
+// ---------- bottle ----------
+function quickAmounts(){
+  const q = (S().quick||'').split(/[,\s]+/).map(Number).filter(n=>n>0);
+  if(q.length) return q;
+  return unit()==='oz' ? [1,2,3,4,5,6] : [30,60,90,120,150,180];
+}
+function openBottle(e){
+  const lastBottle = live().find(x=>x.type==='bottle');
+  const amtMl = e ? e.amount : (lastBottle ? lastBottle.amount : (unit()==='oz' ? 3*ML_PER_OZ : 90));
+  let amt = toUnit(amtMl);
+  const step = unit()==='oz' ? 0.5 : 10;
+  openSheet(`${head(e?'Edit bottle':'Bottle')}
+    ${timeField(e ? e.time : Date.now())}
+    <div class="field"><span class="flabel">Milk</span>${chips('milk', [['breastmilk','Breast milk'],['formula','Formula'],['mixed','Mixed']], e ? e.milk : (lastBottle ? lastBottle.milk : 'formula'))}</div>
+    <div class="field"><span class="flabel">Amount offered (${unit()})</span>
+      <div class="stepper"><button type="button" id="aMinus">−</button><div class="val"><input id="fAmt" type="number" inputmode="decimal" value="${amt}"></div><button type="button" id="aPlus">+</button></div>
+      <div class="chips" style="margin-top:10px" id="qa">${quickAmounts().map(v=>`<button type="button" class="chip" data-q="${v}">${v} ${unit()}</button>`).join('')}</div>
+    </div>
+    <div class="field"><span class="flabel">Left in bottle (${unit()}, optional)</span><input class="input" id="fLeft" type="number" inputmode="decimal" placeholder="0" value="${e && e.left ? toUnit(e.left) : ''}"></div>
+    ${toggle('fSpit','Spit up / vomited', e && e.spit)}
+    ${noteField(e && e.note)}
+    ${footer(e)}`);
+  wireChips();
+  const inp = $('#fAmt');
+  $('#aMinus').onclick = () => inp.value = Math.max(0, Math.round((+inp.value - step)*10)/10);
+  $('#aPlus').onclick = () => inp.value = Math.round((+inp.value + step)*10)/10;
+  $('#qa').onclick = ev => { const b = ev.target.closest('[data-q]'); if(b) inp.value = b.dataset.q; };
+  $('#fSave').onclick = () => {
+    const v = parseFloat(inp.value); if(!(v > 0)) return toast('Enter an amount');
+    const left = parseFloat($('#fLeft').value);
+    upsert({...(e||{}), id: e?e.id:uid(), type:'bottle', time: fromLocalInput($('#fTime').value), milk: chipVal('milk') || 'formula',
+      amount: fromUnit(v), left: left > 0 ? fromUnit(left) : null, spit: $('#fSpit').checked, note: $('#fNote').value.trim()});
+    closeSheet(); toast(e ? 'Updated' : 'Bottle logged 🍼');
+  };
+}
+
+// ---------- breastfeeding (persistent timer) ----------
+let sheetTick;
+function timerNow(){ // returns {l,r} seconds including running segment
+  const t = db.timer; if(!t) return {l:0,r:0};
+  const out = {l:t.l, r:t.r};
+  if(t.running) out[t.running] += (Date.now() - t.since) / 1000;
+  return out;
+}
+function renderTimerBanner(){
+  const t = db.timer;
+  $('#timerBanner').style.display = t ? 'flex' : 'none';
+  if(t){ const n = timerNow(); $('#bannerTime').textContent = fmtDur(n.l + n.r) + (t.running ? ' ▶︎' : ' ⏸'); }
+}
+function openBreast(e){
+  if(e) return openBreastManual(e);
+  const lastBreast = live().find(x=>x.type==='breast');
+  const suggest = lastBreast && lastBreast.last ? (lastBreast.last==='l' ? 'Right' : 'Left') : '';
+  openSheet(`${head('Breastfeeding')}
+    ${suggest ? `<div class="note" style="text-align:center">Last feed ended on the ${lastBreast.last==='l'?'left':'right'}. Suggested start: <b>${suggest}</b></div>` : ''}
+    <div class="sides">
+      <button class="side" id="sideL"><div class="nm">Left</div><div class="tm" id="tmL">0:00</div><div class="hint" id="hL">Tap to start</div></button>
+      <button class="side" id="sideR"><div class="nm">Right</div><div class="tm" id="tmR">0:00</div><div class="hint" id="hR">Tap to start</div></button>
+    </div>
+    <div style="text-align:center;margin-top:12px;font-size:15px;color:var(--muted)">Total <b id="tmT" style="color:var(--text)">0:00</b></div>
+    <div class="note" style="text-align:center">The timer keeps running if you close the app or lock the phone.</div>
+    ${noteField(db.timer && db.timer.note)}
+    <button class="btn" id="fSave" style="background:var(--breast)">Finish & save</button>
+    <button class="btn secondary" id="fManual">Enter time manually instead</button>
+    <button class="btn danger" id="fDiscard" style="display:${db.timer?'block':'none'}">Discard timer</button>`);
+  const tap = side => {
+    const now = Date.now();
+    if(!db.timer) db.timer = {l:0, r:0, running:null, since:null, start:now, last:null};
+    const t = db.timer;
+    if(t.running){ t[t.running] += (now - t.since)/1000; }
+    if(t.running === side){ t.running = null; }
+    else { t.running = side; t.since = now; t.last = side; }
+    save(); paint();
+  };
+  const paint = () => {
+    const n = timerNow(), t = db.timer;
+    $('#tmL').textContent = fmtDur(n.l); $('#tmR').textContent = fmtDur(n.r); $('#tmT').textContent = fmtDur(n.l+n.r);
+    $('#sideL').classList.toggle('run', t && t.running==='l'); $('#sideR').classList.toggle('run', t && t.running==='r');
+    $('#hL').textContent = t && t.running==='l' ? 'Tap to pause' : (n.l ? 'Tap to resume' : 'Tap to start');
+    $('#hR').textContent = t && t.running==='r' ? 'Tap to pause' : (n.r ? 'Tap to resume' : 'Tap to start');
+    $('#fDiscard').style.display = t ? 'block' : 'none';
+    renderTimerBanner();
+  };
+  $('#sideL').onclick = () => tap('l'); $('#sideR').onclick = () => tap('r');
+  $('#fNote').oninput = ev => { if(db.timer){ db.timer.note = ev.target.value; save(); } };
+  $('#fManual').onclick = () => openBreastManual();
+  $('#fDiscard').onclick = () => { if(confirm('Discard this timer?')){ db.timer = null; save(); closeSheet(); render(); } };
+  $('#fSave').onclick = () => {
+    if(!db.timer) return toast('Tap Left or Right to start');
+    const n = timerNow(), t = db.timer;
+    if(n.l + n.r < 5) return toast('Timer is under 5 seconds');
+    upsert({id:uid(), type:'breast', time:t.start, l:Math.round(n.l), r:Math.round(n.r), last:t.last, note:($('#fNote').value||'').trim()});
+    db.timer = null; save(); closeSheet(); render(); toast('Breastfeed logged 🤱');
+  };
+  paint(); clearInterval(sheetTick); sheetTick = setInterval(paint, 1000);
+}
+function openBreastManual(e){
+  clearInterval(sheetTick);
+  openSheet(`${head(e?'Edit breastfeed':'Breastfeed (manual)')}
+    ${timeField(e ? e.time : Date.now() - 20*60000)}
+    <div class="grid2">
+      <div class="field"><label>Left (min)</label><input class="input" id="fL" type="number" inputmode="numeric" value="${e ? mins(e.l||0) : ''}" placeholder="0"></div>
+      <div class="field"><label>Right (min)</label><input class="input" id="fR" type="number" inputmode="numeric" value="${e ? mins(e.r||0) : ''}" placeholder="0"></div>
+    </div>
+    <div class="field"><span class="flabel">Ended on</span>${chips('last', [['l','Left'],['r','Right']], e ? e.last : '')}</div>
+    ${noteField(e && e.note)}
+    ${footer(e)}`);
+  wireChips();
+  $('#fSave').onclick = () => {
+    const l = (+$('#fL').value||0)*60, r = (+$('#fR').value||0)*60;
+    if(!(l+r)) return toast('Enter minutes for at least one side');
+    upsert({...(e||{}), id:e?e.id:uid(), type:'breast', time:fromLocalInput($('#fTime').value), l, r, last: chipVal('last') || (r && !l ? 'r' : l && !r ? 'l' : ''), note:$('#fNote').value.trim()});
+    closeSheet(); toast(e ? 'Updated' : 'Breastfeed logged 🤱');
+  };
+}
+
+// ---------- pump ----------
+function openPump(e){
+  openSheet(`${head(e?'Edit pumping':'Pumping')}
+    ${timeField(e ? e.time : Date.now())}
+    <div class="grid2">
+      <div class="field"><label>Left (${unit()})</label><input class="input" id="fPL" type="number" inputmode="decimal" value="${e && e.pl ? toUnit(e.pl) : ''}" placeholder="0"></div>
+      <div class="field"><label>Right (${unit()})</label><input class="input" id="fPR" type="number" inputmode="decimal" value="${e && e.pr ? toUnit(e.pr) : ''}" placeholder="0"></div>
+    </div>
+    <div class="field"><label>Duration (min, optional)</label><input class="input" id="fDur" type="number" inputmode="numeric" value="${e && e.dur ? e.dur : ''}" placeholder="15"></div>
+    ${noteField(e && e.note)}
+    ${footer(e)}`);
+  $('#fSave').onclick = () => {
+    const pl = fromUnit(+$('#fPL').value||0), pr = fromUnit(+$('#fPR').value||0);
+    if(!(pl+pr)) return toast('Enter an amount');
+    upsert({...(e||{}), id:e?e.id:uid(), type:'pump', time:fromLocalInput($('#fTime').value), pl, pr, dur:+$('#fDur').value||null, note:$('#fNote').value.trim()});
+    closeSheet(); toast(e ? 'Updated' : 'Pumping logged');
+  };
+}
+
+// ---------- diaper ----------
+const POOP_COLORS = [['yellow','#e9c046'],['mustard','#c9a227'],['green','#6f9a3c'],['brown','#8a5a2b'],['black','#2b2321'],['red','#c0392b'],['white/gray','#d9d6d2']];
+function openDiaper(e){
+  const kind0 = e ? e.kind : 'wet';
+  openSheet(`${head(e?'Edit diaper':'Diaper change')}
+    ${timeField(e ? e.time : Date.now())}
+    <div class="field"><span class="flabel">Type</span>
+      <div class="seg" id="dKind" style="padding:4px">${[['wet','💧 Wet'],['dirty','💩 Dirty'],['both','Both'],['dry','Dry']].map(([v,l])=>`<button type="button" data-v="${v}" class="${v===kind0?'on':''}" style="padding:12px 4px">${l}</button>`).join('')}</div>
+    </div>
+    <div id="poopFields">
+      <div class="field"><span class="flabel">Color</span><div class="colors" id="dColor">${POOP_COLORS.map(([n,c])=>`<button type="button" class="color ${e&&e.color===n?'on':''}" data-v="${n}" title="${n}" style="background:${c}"></button>`).join('')}</div>
+        <div class="note" id="colorName" style="margin-top:6px">${e&&e.color ? e.color : 'Tap a color'}</div>
+        <div class="note" id="colorWarn" style="color:var(--danger);display:none">⚠️ Red, black (after the first few days) or white/gray stool can be a warning sign. Consider calling your pediatrician.</div>
+      </div>
+      <div class="field"><span class="flabel">Consistency</span>${chips('consistency', [['runny','Runny'],['seedy','Seedy'],['soft','Soft'],['mushy','Mushy'],['formed','Formed'],['hard','Hard'],['mucus','Mucusy']], e && e.consistency)}</div>
+      <div class="field"><span class="flabel">Amount</span>${chips('size', [['small','Small'],['medium','Medium'],['large','Large']], e && e.size)}</div>
+    </div>
+    ${toggle('fRash','Diaper rash', e && e.rash)}
+    ${toggle('fCream','Applied cream', e && e.cream)}
+    ${toggle('fLeak','Blowout / leak', e && e.leak)}
+    ${noteField(e && e.note)}
+    ${footer(e)}`);
+  $$('#sheet .chips').forEach(c => c.dataset.optional = '1');
+  wireChips();
+  let kind = kind0, color = e ? e.color : '';
+  const showPoop = () => $('#poopFields').style.display = (kind==='dirty'||kind==='both') ? '' : 'none';
+  $('#dKind').onclick = ev => { const b = ev.target.closest('button'); if(!b) return; kind = b.dataset.v; $$('#dKind button').forEach(x=>x.classList.toggle('on', x===b)); showPoop(); };
+  const warn = () => $('#colorWarn').style.display = ['red','black','white/gray'].includes(color) ? '' : 'none';
+  $('#dColor').onclick = ev => { const b = ev.target.closest('.color'); if(!b) return; color = color===b.dataset.v ? '' : b.dataset.v; $$('#dColor .color').forEach(x=>x.classList.toggle('on', x.dataset.v===color)); $('#colorName').textContent = color || 'Tap a color'; warn(); };
+  showPoop(); warn();
+  $('#fSave').onclick = () => {
+    const poop = kind==='dirty'||kind==='both';
+    upsert({...(e||{}), id:e?e.id:uid(), type:'diaper', time:fromLocalInput($('#fTime').value), kind,
+      color: poop ? color : '', consistency: poop ? chipVal('consistency') : '', size: poop ? chipVal('size') : '',
+      rash:$('#fRash').checked, cream:$('#fCream').checked, leak:$('#fLeak').checked, note:$('#fNote').value.trim()});
+    closeSheet(); toast(e ? 'Updated' : 'Diaper logged 🧷');
+  };
+}
+
+// ---------- sharing / sync ----------
+async function shareData(){
+  const payload = JSON.stringify({app:'babylog', version:1, from:S().me||'', exported:Date.now(), settings:{name:S().name, dob:S().dob}, entries:db.entries});
+  const name = `babylog-${(S().me||'export').replace(/\W+/g,'')}-${dayKey(Date.now())}.json`;
+  const file = new File([payload], name, {type:'application/json'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:'Baby Log data'}); toast('Shared'); return; }
+    catch(err){ if(err.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000); toast('File downloaded');
+}
+$('#importFile').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    if(data.app !== 'babylog' || !Array.isArray(data.entries)) throw new Error('bad');
+    let added = 0, updated = 0;
+    for(const inc of data.entries){
+      if(!inc || !inc.id) continue;
+      const i = db.entries.findIndex(e => e.id === inc.id);
+      if(i < 0){ db.entries.push(inc); if(!inc.deleted) added++; }
+      else if((inc.updated||0) > (db.entries[i].updated||0)){ db.entries[i] = inc; updated++; }
+    }
+    if(!S().name && data.settings && data.settings.name) S().name = data.settings.name;
+    if(!S().dob && data.settings && data.settings.dob) S().dob = data.settings.dob;
+    db.lastSync = {at:Date.now(), from:data.from || 'partner', added, updated};
+    save(); loadSettings(); render();
+    toast(`Merged: ${added} new, ${updated} updated`);
+  }catch(err){ alert('That file is not a Baby Log export.'); }
+});
+function exportCSV(){
+  const rows = [['Date','Time','Type','Details','Amount (ml)','Left min','Right min','Logged by','Notes']];
+  live().slice().reverse().forEach(e => {
+    const d = new Date(e.time), desc = describe(e);
+    const amt = e.type==='bottle' ? Math.round(consumed(e)) : e.type==='pump' ? Math.round((e.pl||0)+(e.pr||0)) : '';
+    rows.push([dayKey(e.time), `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.type, desc.t1.replace(/&amp;/g,'&'), amt,
+      e.type==='breast'?mins(e.l||0):'', e.type==='breast'?mins(e.r||0):'', e.by||'', e.note||'']);
+  });
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const file = new File([csv], `babylog-${dayKey(Date.now())}.csv`, {type:'text/csv'});
+  if(navigator.canShare && navigator.canShare({files:[file]})) navigator.share({files:[file]}).catch(()=>{});
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
+}
+function wipe(){
+  if(!confirm('Delete ALL entries on this phone? This cannot be undone.')) return;
+  if(!confirm('Are you sure? Consider sending your log to your partner first.')) return;
+  db.entries = []; db.timer = null; save(); render(); toast('All data deleted');
+}
+
+// ---------- settings ----------
+function loadSettings(){
+  $('#setName').value = S().name || ''; $('#setDob').value = S().dob || ''; $('#setMe').value = S().me || '';
+  $('#setInterval').value = String(S().interval ?? 180); $('#setQuick').value = S().quick || '';
+  $$('#setUnit button').forEach(b => b.classList.toggle('on', b.dataset.u === unit()));
+  const ls = db.lastSync;
+  $('#syncInfo').textContent = ls ? `Last import: ${new Date(ls.at).toLocaleString()} from ${ls.from} (${ls.added} new, ${ls.updated} updated)` : '';
+}
+['setName','setDob','setMe','setQuick'].forEach(id => $('#'+id).addEventListener('change', ev => {
+  const k = {setName:'name', setDob:'dob', setMe:'me', setQuick:'quick'}[id]; S()[k] = ev.target.value.trim(); save(); render();
+}));
+$('#setInterval').addEventListener('change', ev => { S().interval = +ev.target.value; save(); render(); });
+$('#setUnit').addEventListener('click', ev => { const b = ev.target.closest('button'); if(!b) return; S().unit = b.dataset.u; S().quick = ''; save(); loadSettings(); render(); });
+
+// ---------- nav ----------
+$$('.tabbar button').forEach(b => b.addEventListener('click', () => {
+  $$('.tabbar button').forEach(x => x.classList.toggle('on', x===b));
+  $$('.page').forEach(p => p.classList.toggle('on', p.id === 'p-'+b.dataset.p));
+  window.scrollTo(0,0);
+}));
+$('#histFilter').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if(!b) return;
+  histFilter = b.dataset.f; $$('#histFilter button').forEach(x=>x.classList.toggle('on', x===b)); renderHistory();
+});
+
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 1800); }
+
+// ---------- boot ----------
+const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+if(!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) $('#installTip').style.display = '';
+if(!S().name && !localStorage.getItem('babylog.welcomed')){
+  localStorage.setItem('babylog.welcomed', '1');
+  setTimeout(() => { $$('.tabbar button')[3].click(); toast('Start by adding baby\'s name'); }, 400);
+}
+loadSettings(); render();
+setInterval(() => { render(); }, 30000);
+setInterval(renderTimerBanner, 1000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ db = load(); loadSettings(); render(); } });
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
