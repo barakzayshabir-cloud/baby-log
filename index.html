@@ -31,7 +31,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));min-height:100vh}
+body{padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom));min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 h1{font-size:28px;margin:0;letter-spacing:-.3px}
@@ -47,7 +47,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted
 .due{margin-top:10px;display:flex;align-items:center;gap:10px}
 .due.late .big{color:var(--danger)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.act{border-radius:var(--r);padding:18px 14px;text-align:left;display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:17px;min-height:96px}
+.act{border-radius:var(--r);padding:18px 14px;text-align:left;display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:18px;min-height:108px;transition:transform .1s}
+.act:active,.btn:active,.chip:active,.row:active{transform:scale(.97)}
 .act .ic{font-size:30px;line-height:1}
 .act small{font-weight:400;font-size:12px;opacity:.75}
 .act.milk{background:var(--milk-soft);color:var(--milk)}
@@ -132,11 +133,28 @@ table.t td,table.t th{padding:8px 6px;border-bottom:1px solid var(--line);text-a
 table.t th{color:var(--muted);font-weight:500;font-size:12px}
 table.t td:first-child,table.t th:first-child{text-align:left}
 .note{font-size:13px;color:var(--muted);margin:8px 4px;line-height:1.5}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:.25s;z-index:20;pointer-events:none;white-space:nowrap}
-.toast.on{opacity:1;transform:translateX(-50%)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:999px;font-size:15px;font-weight:600;opacity:0;transition:.25s;z-index:20;pointer-events:none;white-space:nowrap;display:flex;gap:14px;align-items:center}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{color:var(--accent);font-weight:700;padding:2px 4px}
 .daylabel{display:flex;justify-content:space-between}
 .install{background:var(--accent-soft);border-radius:var(--r);padding:14px 16px;font-size:14px;margin-bottom:12px}
 .install b{color:var(--accent)}
+.banner.feed{background:var(--milk-soft);color:var(--milk)}
+.banner .bt{font-variant-numeric:tabular-nums;font-size:18px}
+.progress{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--diaper);border-radius:4px;transition:width .3s}
+.due.late .progress i{background:var(--danger)}
+.chip.sm{padding:7px 12px;font-size:14px}
+.subchips{margin-top:8px}
+.savebar{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 14px);padding:14px 0 calc(6px + env(safe-area-inset-bottom));margin:0 -2px}
+.savebar .btn{margin-top:0}
+.timerbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;background:var(--milk-soft);color:var(--milk);font-weight:700;font-size:16px;margin:4px 0 6px}
+.or{text-align:center;color:var(--muted);font-size:13px;margin:6px 0 0}
+.lastrow{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.lastrow span:first-child{color:var(--muted)}
+.row .time small{display:block;font-size:12px}
+.hero .big{font-size:32px}
+.since .big.small{font-size:22px}
 </style>
 </head>
 <body>
@@ -150,13 +168,23 @@ table.t td:first-child,table.t th:first-child{text-align:left}
   <div id="installTip" class="install" style="display:none">
     📲 <b>Install this app:</b> tap the Share button (the square with an up-arrow) at the bottom of Safari, then <b>“Add to Home Screen”</b>.
   </div>
-  <button id="timerBanner" class="banner" style="display:none" onclick="openBreast()"><span>🤱 Breastfeeding in progress</span><span id="bannerTime">0:00</span></button>
+  <button id="feedBanner" class="banner feed" style="display:none" onclick="finishFeedTimer()"><span>🍼 Feeding now · tap when done</span><span class="bt" id="feedBannerTime">0:00</span></button>
+  <button id="timerBanner" class="banner" style="display:none" onclick="openBreast()"><span>🤱 Breastfeeding · tap to open</span><span class="bt" id="bannerTime">0:00</span></button>
 
-  <div class="grid2" style="margin-top:10px">
-    <div class="card since"><div class="label">🍼 Last feed</div><div class="big" id="lastFeed">—</div><div class="detail" id="lastFeedD"></div></div>
-    <div class="card since"><div class="label">🧷 Last diaper</div><div class="big" id="lastDiaper">—</div><div class="detail" id="lastDiaperD"></div></div>
+  <div class="card since hero" style="margin-top:10px">
+    <div class="label">🍼 Last feed</div>
+    <div class="big" id="lastFeed">—</div>
+    <div class="detail" id="lastFeedD"></div>
+    <div id="dueCard" class="due" style="display:block">
+      <div class="progress"><i id="dueBar" style="width:0"></i></div>
+      <div class="lastrow" style="border:0;padding-top:6px;margin-top:0"><span>⏰ Next feed</span><b id="nextDue">—</b></div>
+    </div>
   </div>
-  <div class="card since due" id="dueCard"><div style="flex:1"><div class="label">⏰ Next feed due</div><div class="big" id="nextDue">—</div></div><div class="detail" id="nextDueD"></div></div>
+  <div class="card since" style="margin-top:10px">
+    <div class="label">🧷 Last diaper</div>
+    <div class="big small" id="lastDiaper">—</div>
+    <div class="detail" id="lastDiaperD"></div>
+  </div>
 
   <h2>Log</h2>
   <div class="actions">
@@ -170,13 +198,13 @@ table.t td:first-child,table.t th:first-child{text-align:left}
   <div class="stats">
     <div class="stat"><b id="sFeeds">0</b><span>feeds</span></div>
     <div class="stat"><b id="sMl">0</b><span id="sMlU">ml bottle</span></div>
-    <div class="stat"><b id="sBreast">0</b><span>min nursing</span></div>
+    <div class="stat"><b id="sBreast">0</b><span>min feeding</span></div>
     <div class="stat"><b id="sWet">0</b><span>wet</span></div>
     <div class="stat"><b id="sDirty">0</b><span>dirty</span></div>
     <div class="stat"><b id="sPump">0</b><span id="sPumpU">ml pumped</span></div>
   </div>
 
-  <h2>Recent</h2>
+  <h2 class="daylabel"><span>Last 24 hours</span><button class="link" style="padding:0;text-transform:none;font-size:13px" onclick="$$('.tabbar button')[1].click()">See all ›</button></h2>
   <div class="list" id="recent"></div>
 </div></section>
 
@@ -318,9 +346,9 @@ function describe(e){
   const by = e.by ? ` · ${esc(e.by)}` : '';
   const note = e.note ? ` · ${esc(e.note)}` : '';
   if(e.type === 'bottle'){
-    const kind = {breastmilk:'Breast milk', formula:'Formula', mixed:'Mixed'}[e.milk] || 'Bottle';
-    const extra = [e.left != null && e.left < e.amount ? `left ${fmtAmt(e.left)}` : '', e.spit ? 'spit up' : ''].filter(Boolean).join(', ');
-    return {ic:'🍼', cls:'feed', t1:`${fmtAmt(e.amount)} ${kind.toLowerCase()}`, t2:(extra||'Bottle') + by + note};
+    const kind = {breastmilk:'breast milk', formula:'formula', mixed:'mixed'}[e.milk] || 'bottle';
+    const extra = [e.dur ? `${e.dur} min` : '', e.left != null && e.left < e.amount ? `left ${fmtAmt(e.left)}` : '', e.spit ? 'spit up' : ''].filter(Boolean).join(' · ');
+    return {ic:'🍼', cls:'feed', t1:`${fmtAmt(e.amount)} ${kind}`, t2:(extra||'Bottle') + by + note};
   }
   if(e.type === 'breast'){
     const parts = [];
@@ -340,9 +368,16 @@ function describe(e){
   }
   return {ic:'•', cls:'', t1:e.type, t2:''};
 }
+// minutes spent feeding for one entry
+const feedMins = e => e.type==='bottle' ? (e.dur||0) : e.type==='breast' ? ((e.l||0)+(e.r||0))/60 : 0;
+function entryEnd(e){
+  const m = e.type==='pump' ? (e.dur||0) : feedMins(e);
+  return m ? e.time + m*60000 : null;
+}
 function rowHTML(e, showTime=true){
-  const d = describe(e);
-  return `<button class="row" onclick="editEntry('${e.id}')"><div class="dot ${d.cls}">${d.ic}</div><div class="main"><div class="t1">${d.t1}</div><div class="t2">${d.t2}</div></div>${showTime?`<div class="time">${fmtTime(e.time)}</div>`:''}</button>`;
+  const d = describe(e), end = entryEnd(e);
+  const tm = `${fmtTime(e.time)}${end ? `<small>until ${fmtTime(end)}</small>` : ''}`;
+  return `<button class="row" onclick="editEntry('${e.id}')"><div class="dot ${d.cls}">${d.ic}</div><div class="main"><div class="t1">${d.t1}</div><div class="t2">${d.t2}</div></div>${showTime?`<div class="time">${tm}</div>`:''}</button>`;
 }
 
 // ---------- render ----------
@@ -354,18 +389,19 @@ function render(){
 
   const lf = all.find(isFeed), ld = all.find(e => e.type==='diaper');
   $('#lastFeed').textContent = lf ? ago(lf.time) : '—';
-  $('#lastFeedD').innerHTML = lf ? `${fmtTime(lf.time)} · ${describe(lf).t1}` : 'Nothing logged yet';
+  $('#lastFeedD').innerHTML = lf ? `${fmtTime(lf.time)} · ${describe(lf).t1}${feedMins(lf) ? ` · ${Math.round(feedMins(lf))} min` : ''}` : 'Nothing logged yet';
   $('#lastDiaper').textContent = ld ? ago(ld.time) : '—';
   $('#lastDiaperD').innerHTML = ld ? `${fmtTime(ld.time)} · ${describe(ld).t1}` : 'Nothing logged yet';
 
   const iv = +S().interval;
   const dc = $('#dueCard');
   if(iv && lf){
-    dc.style.display = '';
+    dc.style.display = 'block';
     const due = lf.time + iv*60000, diff = Math.round((due - Date.now())/60000);
     dc.classList.toggle('late', diff < 0);
-    $('#nextDue').textContent = diff >= 0 ? `in ${diff>=60?Math.floor(diff/60)+'h ':''}${diff%60}m` : `${Math.floor(-diff/60) ? Math.floor(-diff/60)+'h ' : ''}${-diff%60}m overdue`;
-    $('#nextDueD').textContent = `around ${fmtTime(due)}`;
+    const hm = m => `${m>=60?Math.floor(m/60)+'h ':''}${m%60}m`;
+    $('#nextDue').textContent = diff >= 0 ? `~${fmtTime(due)} (in ${hm(diff)})` : `${hm(-diff)} overdue`;
+    $('#dueBar').style.width = Math.min(100, Math.max(2, (Date.now()-lf.time)/(iv*60000)*100)) + '%';
   } else dc.style.display = 'none';
 
   // today stats
@@ -374,12 +410,13 @@ function render(){
   $('#sFeeds').textContent = today.filter(isFeed).length;
   const mlToday = today.filter(e=>e.type==='bottle').reduce((s,e)=>s+consumed(e),0);
   $('#sMl').textContent = toUnit(mlToday); $('#sMlU').textContent = `${unit()} bottle`;
-  $('#sBreast').textContent = mins(today.filter(e=>e.type==='breast').reduce((s,e)=>s+(e.l||0)+(e.r||0),0));
+  $('#sBreast').textContent = Math.round(today.reduce((s,e)=>s+feedMins(e),0));
   $('#sWet').textContent = today.filter(e=>e.type==='diaper' && (e.kind==='wet'||e.kind==='both')).length;
   $('#sDirty').textContent = today.filter(e=>e.type==='diaper' && (e.kind==='dirty'||e.kind==='both')).length;
   $('#sPump').textContent = toUnit(today.filter(e=>e.type==='pump').reduce((s,e)=>s+(e.pl||0)+(e.pr||0),0)); $('#sPumpU').textContent = `${unit()} pumped`;
 
-  const rec = all.slice(0,6);
+  let rec = all.filter(e => e.time > Date.now() - 864e5);
+  if(!rec.length) rec = all.slice(0,5);
   $('#recent').innerHTML = rec.length ? rec.map(e => rowHTML(e)).join('') : `<div class="empty">Tap a button above to log the first feed or diaper 👶</div>`;
 
   renderHistory(); renderStats(); renderTimerBanner();
@@ -396,7 +433,8 @@ function renderHistory(){
   items.slice(0, 600).forEach(e => (groups[dayKey(e.time)] ||= []).push(e));
   $('#historyList').innerHTML = Object.values(groups).map(g => {
     const feeds = g.filter(isFeed).length, dia = g.filter(e=>e.type==='diaper').length;
-    return `<h2 class="daylabel"><span>${fmtDay(g[0].time)}</span><span style="text-transform:none">${feeds} feeds · ${dia} diapers</span></h2><div class="list">${g.map(e=>rowHTML(e)).join('')}</div>`;
+    const ml = g.filter(e=>e.type==='bottle').reduce((s,e)=>s+consumed(e),0);
+    return `<h2 class="daylabel"><span>${fmtDay(g[0].time)}</span><span style="text-transform:none">${feeds} feeds${ml?' · '+fmtAmt(ml):''} · ${dia} diapers</span></h2><div class="list">${g.map(e=>rowHTML(e)).join('')}</div>`;
   }).join('');
 }
 
@@ -411,7 +449,7 @@ function last7(){
       start, label: new Date(start).toLocaleDateString([], {weekday:'short'}).slice(0,2),
       ml: es.filter(e=>e.type==='bottle').reduce((s,e)=>s+consumed(e),0),
       feeds: es.filter(isFeed).length,
-      breast: mins(es.filter(e=>e.type==='breast').reduce((s,e)=>s+(e.l||0)+(e.r||0),0)),
+      breast: Math.round(es.reduce((s,e)=>s+feedMins(e),0)),
       wet: es.filter(e=>e.type==='diaper'&&(e.kind==='wet'||e.kind==='both')).length,
       dirty: es.filter(e=>e.type==='diaper'&&(e.kind==='dirty'||e.kind==='both')).length,
       pump: es.filter(e=>e.type==='pump').reduce((s,e)=>s+(e.pl||0)+(e.pr||0),0),
@@ -426,7 +464,7 @@ function renderStats(){
   $('#barsMilk').innerHTML = d.map(x => `<div class="bar"><span class="bv">${x.ml?toUnit(x.ml):''}</span><i style="height:${x.ml/maxMl*80}%"></i><span class="bl">${x.label}</span></div>`).join('');
   const maxD = Math.max(1, ...d.map(x=>x.wet+x.dirty));
   $('#barsDiaper').innerHTML = d.map(x => `<div class="bar"><span class="bv">${x.wet+x.dirty||''}</span><div class="stack" style="height:${(x.wet+x.dirty)/maxD*80}%"><i class="wet" style="flex:${x.wet}"></i><i class="dirty" style="flex:${x.dirty}"></i></div><span class="bl">${x.label}</span></div>`).join('');
-  $('#sumTable').innerHTML = `<tr><th>Day</th><th>Feeds</th><th>Bottle</th><th>Nurse</th><th>Wet</th><th>Dirty</th></tr>` +
+  $('#sumTable').innerHTML = `<tr><th>Day</th><th>Feeds</th><th>Bottle</th><th>Feed time</th><th>Wet</th><th>Dirty</th></tr>` +
     d.slice().reverse().map(x => `<tr><td>${fmtDay(x.start).replace(/,.*$/,'')}</td><td>${x.feeds}</td><td>${toUnit(x.ml)}</td><td>${x.breast}m</td><td>${x.wet}</td><td>${x.dirty}</td></tr>`).join('');
   const avg = k => Math.round(d.reduce((s,x)=>s+x[k],0) / 7 * 10) / 10;
   // average gap between feeds over 7 days
@@ -442,7 +480,7 @@ function renderStats(){
     <div class="stat"><b>${gap}</b><span>between feeds</span></div>
     <div class="stat"><b>${avg('wet')}</b><span>wet / day</span></div>
     <div class="stat"><b>${avg('dirty')}</b><span>dirty / day</span></div>
-    <div class="stat"><b>${avg('breast')}</b><span>min nursing</span></div>`;
+    <div class="stat"><b>${avg('breast')}</b><span>min feeding / day</span></div>`;
 }
 
 // ---------- sheet helpers ----------
@@ -466,9 +504,24 @@ function wireChips(onChange){
 }
 const chipVal = name => { const b = $(`#sheet .chips[data-name="${name}"] .chip.on`); return b ? b.dataset.v : ''; };
 const toggle = (id, label, on) => `<label class="toggle"><span>${label}</span><span class="switch"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></span></label>`;
-const timeField = t => `<div class="field"><label>Time</label><input class="input" type="datetime-local" id="fTime" value="${toLocalInput(t)}"></div>`;
+const timeField = (t, label='Time') => `<div class="field"><label>${label}</label><input class="input" type="datetime-local" id="fTime" value="${toLocalInput(t)}">
+  <div class="chips subchips">${[[0,'Now'],[5,'5 min ago'],[15,'15 min ago'],[30,'30 min ago'],[60,'1 h ago']].map(([m,l])=>`<button type="button" class="chip sm" data-rel="${m}">${l}</button>`).join('')}</div></div>`;
+const durField = (v, label='How long did the feed take? (minutes)') => `<div class="field"><span class="flabel">${label}</span>
+  <div class="chips">${[5,10,15,20,25,30,45].map(m=>`<button type="button" class="chip sm ${+v===m?'on':''}" data-dur="${m}">${m}</button>`).join('')}</div>
+  <input class="input" id="fDur" type="number" inputmode="numeric" placeholder="Other: type minutes (optional)" value="${v||''}" style="margin-top:8px"></div>`;
+document.getElementById('sheet').addEventListener('click', ev => {
+  const r = ev.target.closest('[data-rel]');
+  if(r){ $('#fTime').value = toLocalInput(Date.now() - r.dataset.rel*60000); $$('#sheet [data-rel]').forEach(x=>x.classList.toggle('on', x===r)); }
+  const d = ev.target.closest('[data-dur]');
+  if(d){ $('#fDur').value = d.dataset.dur; $$('#sheet [data-dur]').forEach(x=>x.classList.toggle('on', x===d)); }
+});
+document.getElementById('sheet').addEventListener('input', ev => {
+  if(ev.target.id === 'fDur') $$('#sheet [data-dur]').forEach(x=>x.classList.toggle('on', x.dataset.dur === ev.target.value));
+});
+// remove freshly created entries (for Undo)
+function undoCreate(ids){ db.entries = db.entries.filter(e => !ids.includes(e.id)); save(); render(); toast('Undone'); }
 const noteField = n => `<div class="field"><label>Notes</label><textarea class="input" id="fNote" placeholder="Optional">${esc(n||'')}</textarea></div>`;
-const footer = (e) => `<button class="btn" id="fSave">Save</button>${e ? `<button class="btn danger" onclick="if(confirm('Delete this entry?')){remove('${e.id}');closeSheet();toast('Deleted')}">Delete entry</button>` : ''}`;
+const footer = (e, extra='') => `${e ? `<button class="btn danger" onclick="if(confirm('Delete this entry?')){remove('${e.id}');closeSheet();toast('Deleted')}">Delete entry</button>` : ''}${extra}<div class="savebar"><button class="btn" id="fSave">${e ? 'Save changes' : 'Save'}</button></div>`;
 const head = (title) => `<div class="sheethead"><button class="link" onclick="closeSheet()">Cancel</button><h3>${title}</h3><span style="width:60px"></span></div>`;
 
 function editEntry(id){
@@ -482,23 +535,34 @@ function quickAmounts(){
   if(q.length) return q;
   return unit()==='oz' ? [1,2,3,4,5,6] : [30,60,90,120,150,180];
 }
-function openBottle(e){
+// bottle feed timer
+function startFeedTimer(){ db.ftimer = {start: Date.now()}; save(); closeSheet(); render(); toast('Timer started. Tap the bar when the feed is done'); }
+function finishFeedTimer(){ if(db.ftimer) openBottle(null, {time: db.ftimer.start, dur: Math.max(1, Math.round((Date.now()-db.ftimer.start)/60000)), fromTimer:true}); }
+function openBottle(e, preset){
   const lastBottle = live().find(x=>x.type==='bottle');
   const amtMl = e ? e.amount : (lastBottle ? lastBottle.amount : (unit()==='oz' ? 3*ML_PER_OZ : 90));
   let amt = toUnit(amtMl);
   const step = unit()==='oz' ? 0.5 : 10;
-  openSheet(`${head(e?'Edit bottle':'Bottle')}
-    ${timeField(e ? e.time : Date.now())}
-    <div class="field"><span class="flabel">Milk</span>${chips('milk', [['breastmilk','Breast milk'],['formula','Formula'],['mixed','Mixed']], e ? e.milk : (lastBottle ? lastBottle.milk : 'formula'))}</div>
+  const timerTop = (!e && !preset) ? (db.ftimer ? `<button class="timerbtn" onclick="closeSheet();finishFeedTimer()">⏱ A feed timer is running. Tap to finish it</button>`
+    : `<button class="timerbtn" onclick="startFeedTimer()">⏱ Start a timer now, add the amount after</button><div class="or">or log a feed that already happened ↓</div>`) : '';
+  openSheet(`${head(e?'Edit bottle':preset?'Feed finished':'Bottle')}
+    ${timerTop}
+    ${timeField(e ? e.time : preset ? preset.time : Date.now(), 'Started at')}
+    ${durField(e ? e.dur : preset ? preset.dur : '')}
+    <div class="field"><span class="flabel">Milk type</span>${chips('milk', [['breastmilk','Breast milk'],['formula','Formula'],['mixed','Mixed']], e ? e.milk : (lastBottle ? lastBottle.milk : 'formula'))}</div>
     <div class="field"><span class="flabel">Amount offered (${unit()})</span>
       <div class="stepper"><button type="button" id="aMinus">−</button><div class="val"><input id="fAmt" type="number" inputmode="decimal" value="${amt}"></div><button type="button" id="aPlus">+</button></div>
       <div class="chips" style="margin-top:10px" id="qa">${quickAmounts().map(v=>`<button type="button" class="chip" data-q="${v}">${v} ${unit()}</button>`).join('')}</div>
     </div>
     <div class="field"><span class="flabel">Left in bottle (${unit()}, optional)</span><input class="input" id="fLeft" type="number" inputmode="decimal" placeholder="0" value="${e && e.left ? toUnit(e.left) : ''}"></div>
     ${toggle('fSpit','Spit up / vomited', e && e.spit)}
+    ${e ? '' : `<div class="field"><span class="flabel">Diaper changed too?</span><div class="seg" id="alsoDiaper">${[['','No'],['wet','💧 Wet'],['dirty','💩 Dirty'],['both','Both']].map(([v,l],i)=>`<button type="button" data-v="${v}" class="${i?'':'on'}" style="padding:11px 4px">${l}</button>`).join('')}</div></div>`}
     ${noteField(e && e.note)}
-    ${footer(e)}`);
+    ${footer(e, preset && preset.fromTimer ? `<button class="btn danger" onclick="if(confirm('Discard this feed timer?')){db.ftimer=null;save();closeSheet();render()}">Discard timer</button>` : '')}`);
+  $$('#sheet .chips[data-name=milk]').forEach(c => c.dataset.optional = '1');
   wireChips();
+  let also = '';
+  if($('#alsoDiaper')) $('#alsoDiaper').onclick = ev => { const b = ev.target.closest('button'); if(!b) return; also = b.dataset.v; $$('#alsoDiaper button').forEach(x=>x.classList.toggle('on', x===b)); };
   const inp = $('#fAmt');
   $('#aMinus').onclick = () => inp.value = Math.max(0, Math.round((+inp.value - step)*10)/10);
   $('#aPlus').onclick = () => inp.value = Math.round((+inp.value + step)*10)/10;
@@ -506,9 +570,13 @@ function openBottle(e){
   $('#fSave').onclick = () => {
     const v = parseFloat(inp.value); if(!(v > 0)) return toast('Enter an amount');
     const left = parseFloat($('#fLeft').value);
-    upsert({...(e||{}), id: e?e.id:uid(), type:'bottle', time: fromLocalInput($('#fTime').value), milk: chipVal('milk') || 'formula',
+    const t = fromLocalInput($('#fTime').value), id = e ? e.id : uid(), ids = [id];
+    upsert({...(e||{}), id, type:'bottle', time: t, milk: chipVal('milk'), dur: +$('#fDur').value || null,
       amount: fromUnit(v), left: left > 0 ? fromUnit(left) : null, spit: $('#fSpit').checked, note: $('#fNote').value.trim()});
-    closeSheet(); toast(e ? 'Updated' : 'Bottle logged 🍼');
+    if(also){ const did = uid(); ids.push(did); upsert({id:did, type:'diaper', time:t, kind:also, note:''}); }
+    if(preset && preset.fromTimer){ db.ftimer = null; save(); render(); }
+    closeSheet();
+    if(e) toast('Updated'); else toast(also ? 'Feed + diaper logged 🍼' : 'Bottle logged 🍼', () => undoCreate(ids));
   };
 }
 
@@ -521,6 +589,9 @@ function timerNow(){ // returns {l,r} seconds including running segment
   return out;
 }
 function renderTimerBanner(){
+  const f = db.ftimer;
+  $('#feedBanner').style.display = f ? 'flex' : 'none';
+  if(f) $('#feedBannerTime').textContent = fmtDur((Date.now()-f.start)/1000);
   const t = db.timer;
   $('#timerBanner').style.display = t ? 'flex' : 'none';
   if(t){ const n = timerNow(); $('#bannerTime').textContent = fmtDur(n.l + n.r) + (t.running ? ' ▶︎' : ' ⏸'); }
@@ -568,14 +639,15 @@ function openBreast(e){
     const n = timerNow(), t = db.timer;
     if(n.l + n.r < 5) return toast('Timer is under 5 seconds');
     upsert({id:uid(), type:'breast', time:t.start, l:Math.round(n.l), r:Math.round(n.r), last:t.last, note:($('#fNote').value||'').trim()});
-    db.timer = null; save(); closeSheet(); render(); toast('Breastfeed logged 🤱');
+    const nid = db.entries[db.entries.length-1].id;
+    db.timer = null; save(); closeSheet(); render(); toast('Breastfeed logged 🤱', () => undoCreate([nid]));
   };
   paint(); clearInterval(sheetTick); sheetTick = setInterval(paint, 1000);
 }
 function openBreastManual(e){
   clearInterval(sheetTick);
   openSheet(`${head(e?'Edit breastfeed':'Breastfeed (manual)')}
-    ${timeField(e ? e.time : Date.now() - 20*60000)}
+    ${timeField(e ? e.time : Date.now() - 20*60000, 'Started at')}
     <div class="grid2">
       <div class="field"><label>Left (min)</label><input class="input" id="fL" type="number" inputmode="numeric" value="${e ? mins(e.l||0) : ''}" placeholder="0"></div>
       <div class="field"><label>Right (min)</label><input class="input" id="fR" type="number" inputmode="numeric" value="${e ? mins(e.r||0) : ''}" placeholder="0"></div>
@@ -588,7 +660,7 @@ function openBreastManual(e){
     const l = (+$('#fL').value||0)*60, r = (+$('#fR').value||0)*60;
     if(!(l+r)) return toast('Enter minutes for at least one side');
     upsert({...(e||{}), id:e?e.id:uid(), type:'breast', time:fromLocalInput($('#fTime').value), l, r, last: chipVal('last') || (r && !l ? 'r' : l && !r ? 'l' : ''), note:$('#fNote').value.trim()});
-    closeSheet(); toast(e ? 'Updated' : 'Breastfeed logged 🤱');
+    closeSheet(); e ? toast('Updated') : toast('Breastfeed logged 🤱', () => undoCreate([db.entries[db.entries.length-1].id]));
   };
 }
 
@@ -607,7 +679,7 @@ function openPump(e){
     const pl = fromUnit(+$('#fPL').value||0), pr = fromUnit(+$('#fPR').value||0);
     if(!(pl+pr)) return toast('Enter an amount');
     upsert({...(e||{}), id:e?e.id:uid(), type:'pump', time:fromLocalInput($('#fTime').value), pl, pr, dur:+$('#fDur').value||null, note:$('#fNote').value.trim()});
-    closeSheet(); toast(e ? 'Updated' : 'Pumping logged');
+    closeSheet(); e ? toast('Updated') : toast('Pumping logged 🫙', () => undoCreate([db.entries[db.entries.length-1].id]));
   };
 }
 
@@ -646,7 +718,7 @@ function openDiaper(e){
     upsert({...(e||{}), id:e?e.id:uid(), type:'diaper', time:fromLocalInput($('#fTime').value), kind,
       color: poop ? color : '', consistency: poop ? chipVal('consistency') : '', size: poop ? chipVal('size') : '',
       rash:$('#fRash').checked, cream:$('#fCream').checked, leak:$('#fLeak').checked, note:$('#fNote').value.trim()});
-    closeSheet(); toast(e ? 'Updated' : 'Diaper logged 🧷');
+    closeSheet(); e ? toast('Updated') : toast('Diaper logged 🧷', () => undoCreate([db.entries[db.entries.length-1].id]));
   };
 }
 
@@ -682,11 +754,11 @@ $('#importFile').addEventListener('change', async ev => {
   }catch(err){ alert('That file is not a Baby Log export.'); }
 });
 function exportCSV(){
-  const rows = [['Date','Time','Type','Details','Amount (ml)','Left min','Right min','Logged by','Notes']];
+  const rows = [['Date','Time','Type','Details','Amount (ml)','Feeding min','Left min','Right min','Logged by','Notes']];
   live().slice().reverse().forEach(e => {
     const d = new Date(e.time), desc = describe(e);
     const amt = e.type==='bottle' ? Math.round(consumed(e)) : e.type==='pump' ? Math.round((e.pl||0)+(e.pr||0)) : '';
-    rows.push([dayKey(e.time), `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.type, desc.t1.replace(/&amp;/g,'&'), amt,
+    rows.push([dayKey(e.time), `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.type, desc.t1.replace(/&amp;/g,'&'), amt, Math.round(feedMins(e)) || '',
       e.type==='breast'?mins(e.l||0):'', e.type==='breast'?mins(e.r||0):'', e.by||'', e.note||'']);
   });
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
@@ -726,7 +798,36 @@ $('#histFilter').addEventListener('click', ev => {
 });
 
 let toastT;
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), 1800); }
+function toast(msg, undo){
+  const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>`;
+  if(undo){ const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { t.classList.remove('on'); undo(); }; t.appendChild(b); }
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('on'), undo ? 4500 : 1800);
+}
+
+// ---------- starter data: night of Dec 17 → 18, 2026 ----------
+const SEED = [
+  // [start, ml, milk, minutes, diaper, diaperNote]
+  ['2026-12-17T19:45', 30, 'breastmilk', null, 'wet', ''],
+  ['2026-12-17T22:00', 45, '', null, 'both', 'stool'],
+  ['2026-12-18T00:00', 60, 'breastmilk', null, '', ''],
+  ['2026-12-18T01:25', 60, 'breastmilk', 25, 'wet', 'mild'],
+  ['2026-12-18T03:30', 20, '', 15, '', ''],
+  ['2026-12-18T04:00', 20, '', 29, '', ''],
+  ['2026-12-18T05:00', 15, '', 15, '', ''],
+  ['2026-12-18T05:30', 20, '', 15, 'wet', ''],
+  ['2026-12-18T05:50', 20, '', 10, '', ''],
+  ['2026-12-18T08:30', 60, '', 15, '', ''],
+];
+function applySeed(){
+  if(db.seeded === 'v1') return;
+  SEED.forEach(([t, ml, milk, dur, dk, dn], i) => {
+    const time = new Date(t).getTime();
+    if(!db.entries.some(e => e.id === 'seed-f'+i)) db.entries.push({id:'seed-f'+i, type:'bottle', time, milk, amount:ml, dur, left:null, spit:false, note:'', by:'', updated:1});
+    if(dk && !db.entries.some(e => e.id === 'seed-d'+i)) db.entries.push({id:'seed-d'+i, type:'diaper', time, kind:dk, color:'', consistency:'', size:'', rash:false, cream:false, leak:false, note:dn, by:'', updated:1});
+  });
+  db.seeded = 'v1'; save();
+}
+applySeed();
 
 // ---------- boot ----------
 const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
